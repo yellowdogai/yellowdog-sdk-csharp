@@ -77,10 +77,11 @@ new ServicesSchema { DefaultUrl = "https://portal.yellowdog.co/api" }
 
 ### Searching
 
-Methods that search for a collection of results (e.g. `ComputeClient.GetComputeRequirements(search)`) return a `SearchClient<T>`, which is lazily iterable:
+Methods that search for a collection of results (e.g. `ComputeClient.GetComputeRequirementSummaries(search)`) return a `SearchClient<T>`, which is lazily iterable:
 
 ```csharp
-foreach (ComputeRequirement requirement in ydClient.ComputeClient.GetComputeRequirements(new ComputeRequirementSearch()))
+ComputeRequirementSummarySearch search = new();
+foreach (ComputeRequirementSummary requirement in ydClient.ComputeClient.GetComputeRequirementSummaries(search))
 {
     Console.WriteLine(requirement.Name);
 }

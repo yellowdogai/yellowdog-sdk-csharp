@@ -13,7 +13,7 @@
 
   <PropertyGroup>
     <!-- Bump in the change that needs it. See docs-internal/packaging.md. -->
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <PackageId>YellowDog.Client</PackageId>
     <Authors>YellowDog Limited</Authors>
     <Company>YellowDog Limited</Company>
