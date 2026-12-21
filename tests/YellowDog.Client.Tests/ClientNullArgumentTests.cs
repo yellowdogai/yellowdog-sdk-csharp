@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
 using System.Reflection;
 
 using YellowDog.Client.Model;
@@ -33,6 +34,21 @@ public class ClientNullArgumentTests
         // then
         Assert.NotEmpty(calls);
         Assert.Empty(failures);
+    }
+
+    [Fact]
+    public void AddNodeActions_WithEveryArgument_GetsPastTheChecksToTheConnection()
+    {
+        // given
+        using PlatformClient platformClient = CreateClientThatCannotConnect();
+        List<NodeActionGroup> actionGroups = [new() { Actions = [new NodeRunCommandAction { Path = "echo" }] }];
+
+        // when
+        Exception? thrown = Record.Exception(
+                () => platformClient.WorkerPoolClient.AddNodeActions("ydid:wrkrpool:000000:abc", actionGroups));
+
+        // then
+        Assert.IsType<HttpRequestException>(thrown);
     }
 
     // A missing guard then fails fast with a connection error, not a request to the platform.

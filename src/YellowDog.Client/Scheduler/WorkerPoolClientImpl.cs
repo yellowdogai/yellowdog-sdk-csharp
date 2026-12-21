@@ -14,7 +14,7 @@ internal sealed class WorkerPoolClientImpl : IWorkerPoolClient
 {
     private readonly PlatformWebClient webClient;
 
-    private WorkerPoolClientImpl(PlatformWebClient webClient)
+    internal WorkerPoolClientImpl(PlatformWebClient webClient)
     {
         this.webClient = webClient;
     }
@@ -317,7 +317,7 @@ internal sealed class WorkerPoolClientImpl : IWorkerPoolClient
     {
         ArgumentNullException.ThrowIfNull(workerPoolId);
         ArgumentNullException.ThrowIfNull(actionGroups);
-        AddNodeActions(workerPoolId, actionGroups, null!);
+        PostNodeActions(workerPoolId, actionGroups, null);
     }
 
     public void AddNodeActions(string workerPoolId, List<NodeActionGroup> actionGroups, List<string> nodeIdFilterList)
@@ -325,6 +325,12 @@ internal sealed class WorkerPoolClientImpl : IWorkerPoolClient
         ArgumentNullException.ThrowIfNull(workerPoolId);
         ArgumentNullException.ThrowIfNull(actionGroups);
         ArgumentNullException.ThrowIfNull(nodeIdFilterList);
+        PostNodeActions(workerPoolId, actionGroups, nodeIdFilterList);
+    }
+
+    private void PostNodeActions(
+            string workerPoolId, List<NodeActionGroup> actionGroups, List<string>? nodeIdFilterList)
+    {
         AddNodeActionsRequest request = new()
         {
             ActionGroups = actionGroups,
