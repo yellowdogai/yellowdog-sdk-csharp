@@ -1,0 +1,99 @@
+name: Publish
+
+on:
+  release:
+    types: [ published ]
+
+permissions: { }
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Pick the gallery
+        id: gallery
+        run: |
+          case "$GITHUB_REPOSITORY" in
+            yellowdogai/yellowdog-sdk-csharp)
+              origin=https://www.nuget.org
+              api=https://api.nuget.org
+              ;;
+            yellowdogai/yellowdog-sdk-csharp-test)
+              origin=https://int.nugettest.org
+              api=https://apiint.nugettest.org
+              ;;
+            *)
+              echo "No gallery for $GITHUB_REPOSITORY" >&2
+              exit 1
+              ;;
+          esac
+          echo "origin=$origin" >>"$GITHUB_OUTPUT"
+          echo "source=$api/v3/index.json" >>"$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Download the release's files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release"
+
+      - name: Log in to the gallery
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+          token-service-url: ${{ steps.gallery.outputs.origin }}/api/v2/token
+          audience: ${{ steps.gallery.outputs.origin }}
+
+      - name: Push
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          SOURCE: ${{ steps.gallery.outputs.source }}
+        run: dotnet nuget push "$RUNNER_TEMP"/release/*.nupkg --source "$SOURCE" --api-key "$NUGET_API_KEY" --skip-duplicate
+
+      - name: Wait for the gallery to serve the package
+        env:
+          SOURCE: ${{ steps.gallery.outputs.source }}
+        run: |
+          nupkg=$(basename "$RUNNER_TEMP"/release/*.nupkg)
+          lower=$(echo "${nupkg%.nupkg}" | tr '[:upper:]' '[:lower:]')
+          id=yellowdog.client
+          version=${lower#"$id".}
+          base=$(curl --fail --silent --show-error --retry 3 "$SOURCE" |
+            jq -r 'first(.resources[] | select(."@type" == "PackageBaseAddress/3.0.0") | ."@id")')
+          url=${base%/}/$id/$version/$id.$version.nupkg
+          mkdir -p "$RUNNER_TEMP/gallery"
+          deadline=$((SECONDS + 15 * 60))
+          until curl --fail --silent --output "$RUNNER_TEMP/gallery/$nupkg" "$url"; do
+            if ((SECONDS >= deadline)); then
+              echo "The gallery didn't serve $url within 15 minutes" >&2
+              exit 1
+            fi
+            echo "Not served yet: $url"
+            sleep 30
+          done
+          echo "Downloaded $url"
+
+      - name: Verify the gallery's package
+        run: |
+          nupkg=$(basename "$RUNNER_TEMP"/release/*.nupkg)
+          dotnet nuget verify --all "$RUNNER_TEMP/gallery/$nupkg"
+          unzip -q "$RUNNER_TEMP/release/$nupkg" -d "$RUNNER_TEMP/pushed"
+          unzip -q "$RUNNER_TEMP/gallery/$nupkg" -d "$RUNNER_TEMP/served"
+          rm "$RUNNER_TEMP/served/.signature.p7s"
+          diff --recursive "$RUNNER_TEMP/pushed" "$RUNNER_TEMP/served"
+          echo "The gallery serves the package that was built, with a valid repository signature"

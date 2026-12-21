@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>YellowDog.Client</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!--
+      1591: only generated members whose source is documented carry a doc comment.
+      CA1716: generated names keep the API's, such as the Namespace type and namespace parameters, as the other SDKs do.
+    -->
+    <NoWarn>$(NoWarn);1591;CA1716</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- Bump in the change that needs it. See docs-internal/packaging.md. -->
+    <Version>0.1.0</Version>
+    <PackageId>YellowDog.Client</PackageId>
+    <Authors>YellowDog Limited</Authors>
+    <Company>YellowDog Limited</Company>
+    <Description>SDK for the YellowDog Platform</Description>
+    <PackageTags>yellowdog;sdk;cloud;multi-cloud;hybrid-cloud;hpc;compute;batch;scheduler;infrastructure;aws;azure;gcp;oci</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <!--
+      The public mirror, with no commit. This repository is private, and CI packs before the mirror's commit exists.
+    -->
+    <RepositoryUrl>https://github.com/yellowdogai/yellowdog-sdk-csharp</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <!-- The symbols carry the sources, so a debugger steps into them without the repository. -->
+    <EmbedAllSources>true</EmbedAllSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <!--
+      Set to the last release once 1.0.0 is released, so a change that breaks it fails to pack. While on 0.x, a minor
+      release may break the API. See YEL-16042.
+    -->
+    <!-- <PackageValidationBaselineVersion>1.0.0</PackageValidationBaselineVersion> -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\icon.png" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      The model includes a type named "Task", which collides with the implicit
+      System.Threading.Tasks.Task using added by ImplicitUsings. The generated client
+      surface is synchronous (no async/Task-returning methods), so this using is never
+      needed.
+    -->
+    <Using Remove="System.Threading.Tasks" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lists the public API in PublicAPI.*.txt, so a change to it shows in review. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="YellowDog.Client.Tests" />
+  </ItemGroup>
+
+</Project>
